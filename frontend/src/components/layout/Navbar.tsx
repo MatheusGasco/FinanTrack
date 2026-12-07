@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { SupportModal } from './SupportModal';
 import {
@@ -14,7 +14,17 @@ import {
   Sun,
   Moon,
   Headphones,
+  Download,
 } from 'lucide-react';
+
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms: string[];
+  prompt: () => Promise<void>;
+  userChoice: Promise<{
+    outcome: 'accepted' | 'dismissed';
+    platform: string;
+  }>;
+}
 
 interface NavbarProps {
   currentTab: string;
@@ -33,6 +43,37 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [appInstalled, setAppInstalled] = useState(false);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+
+    const handleAppInstalled = () => {
+      setAppInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener(
+      'beforeinstallprompt',
+      handleBeforeInstallPrompt,
+    );
+
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener(
+        'beforeinstallprompt',
+        handleBeforeInstallPrompt,
+      );
+
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -45,6 +86,58 @@ export const Navbar: React.FC<NavbarProps> = ({
   const openSupport = () => {
     setMenuOpen(false);
     setSupportOpen(true);
+  };
+
+  const handleInstallApp = async () => {
+    setMenuOpen(false);
+
+    if (appInstalled) {
+      window.alert('O FinanTrack já está instalado neste dispositivo.');
+      return;
+    }
+
+    if (installPrompt) {
+      try {
+        await installPrompt.prompt();
+
+        const choice = await installPrompt.userChoice;
+
+        if (choice.outcome === 'accepted') {
+          setInstallPrompt(null);
+        } else {
+          setInstallPrompt(null);
+        }
+      } catch {
+        window.alert(
+          'Não foi possível iniciar a instalação. Tente pelo menu do navegador.',
+        );
+      }
+
+      return;
+    }
+
+    const isIOS =
+      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (isIOS) {
+      window.alert(
+        'Para instalar o FinanTrack no iPhone ou iPad:\n\n' +
+          '1. Abra o FinanTrack pelo Safari.\n' +
+          '2. Toque no botão Compartilhar.\n' +
+          '3. Selecione "Adicionar à Tela de Início".\n' +
+          '4. Confirme em "Adicionar".',
+      );
+      return;
+    }
+
+    window.alert(
+      'Para instalar o FinanTrack neste dispositivo:\n\n' +
+        '1. Abra o menu do navegador (três pontos).\n' +
+        '2. Procure por "Instalar FinanTrack" ou "Instalar aplicativo".\n' +
+        '3. Selecione a opção e confirme a instalação.\n\n' +
+        'No computador, também pode aparecer um ícone de instalação na barra de endereço.',
+    );
   };
 
   return (
@@ -123,6 +216,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                         {user?.email}
                       </p>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={handleInstallApp}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-200 hover:bg-slate-700/60 transition-colors"
+                    >
+                      <Download className="w-4 h-4 text-emerald-400" />
+
+                      <span className="flex-1 text-left">
+                        {appInstalled
+                          ? 'FinanTrack instalado'
+                          : 'Instalar FinanTrack'}
+                      </span>
+                    </button>
 
                     <button
                       type="button"
