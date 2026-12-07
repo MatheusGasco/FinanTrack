@@ -1,5 +1,6 @@
 package com.gestaofinanceira.modules.support;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -12,6 +13,13 @@ public record SupportRequest(
                 message = "Tipo de contato inválido."
         )
         String type,
+
+        @Size(max = 100, message = "O nome deve ter no máximo 100 caracteres.")
+        String name,
+
+        @Email(message = "Informe um e-mail válido.")
+        @Size(max = 254, message = "E-mail muito longo.")
+        String email,
 
         @NotBlank(message = "Informe o assunto.")
         @Size(max = 120, message = "O assunto deve ter no máximo 120 caracteres.")

@@ -20,3 +20,6 @@ jwt:
 brapi:
   base-url: https://brapi.dev/api
   token: test-token
+
+app:
+  frontend-url: http://localhost:5173

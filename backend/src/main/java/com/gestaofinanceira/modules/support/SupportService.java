@@ -1,3 +1,4 @@
+
 package com.gestaofinanceira.modules.support;
 
 import com.gestaofinanceira.modules.user.User;
@@ -49,13 +50,31 @@ public class SupportService {
             );
         }
 
-        User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Usuário autenticado não encontrado."
-                ));
+        String name;
+        String email;
 
-        String name = user.getName();
-        String email = user.getEmail();
+        if (userEmail != null && !userEmail.isBlank()) {
+
+            User user = userRepository.findByEmail(userEmail)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Usuário autenticado não encontrado."
+                    ));
+
+            name = user.getName();
+            email = user.getEmail();
+
+        } else {
+
+            if (request.name() == null || request.name().isBlank()
+                    || request.email() == null || request.email().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Informe seu nome e e-mail para entrar em contato."
+                );
+            }
+
+            name = request.name().trim();
+            email = request.email().trim();
+        }
 
         String type = request.type().equals("SUGESTAO")
                 ? "Sugestão"

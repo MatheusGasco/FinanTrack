@@ -1,3 +1,4 @@
+
 package com.gestaofinanceira.modules.investment;
 
 import com.gestaofinanceira.modules.asset.Asset;
@@ -52,13 +53,19 @@ class InvestmentServiceTest {
 
     @BeforeEach
     void setUp() {
-        mockUser = User.builder().id(UUID.randomUUID()).name("Matheus").email("matheus@teste.com").build();
+        mockUser = User.builder()
+                .id(UUID.randomUUID())
+                .name("Matheus")
+                .email("matheus@teste.com")
+                .build();
+
         mockAccount = com.gestaofinanceira.modules.account.Account.builder()
                 .id(UUID.randomUUID())
                 .user(mockUser)
                 .name("Nubank")
                 .balance(new BigDecimal("5000.00"))
                 .build();
+
         petr4 = Asset.builder()
                 .id(UUID.randomUUID())
                 .ticker("PETR4")
@@ -72,7 +79,7 @@ class InvestmentServiceTest {
     @Test
     @DisplayName("Deve calcular Preço Médio ponderado e rentabilidade corretamente para compras consecutivas")
     void testCalculateAveragePriceAndYield() {
-        // Compra 1: 100 cotas a R$ 35,00 (Total = 3.500)
+
         InvestmentTransaction buy1 = InvestmentTransaction.builder()
                 .id(UUID.randomUUID())
                 .user(mockUser)
@@ -85,8 +92,6 @@ class InvestmentServiceTest {
                 .transactionDate(LocalDate.now().minusDays(10))
                 .build();
 
-        // Compra 2: 100 cotas a R$ 40,00 (Total = 4.000)
-        // Custo total = 7.500 para 200 cotas -> Preço Médio esperado = R$ 37,50
         InvestmentTransaction buy2 = InvestmentTransaction.builder()
                 .id(UUID.randomUUID())
                 .user(mockUser)
@@ -102,27 +107,29 @@ class InvestmentServiceTest {
         when(investmentRepository.findByUserOrderByTransactionDateAscCreatedAtAsc(mockUser))
                 .thenReturn(List.of(buy1, buy2));
 
-        List<InvestmentDTO.PositionResponse> positions = investmentService.getPortfolioPositions(mockUser);
+        when(assetRepository.findByTickerIgnoreCase("PETR4"))
+                .thenReturn(Optional.of(petr4));
+
+        List<InvestmentDTO.PositionResponse> positions =
+                investmentService.getPortfolioPositions(mockUser);
 
         assertEquals(1, positions.size());
+
         InvestmentDTO.PositionResponse pos = positions.get(0);
 
         assertEquals("PETR4", pos.getTicker());
         assertEquals(new BigDecimal("200.0000"), pos.getQuantity());
         assertEquals(new BigDecimal("37.50"), pos.getAveragePrice());
         assertEquals(new BigDecimal("7500.00"), pos.getTotalCost());
-        // Cotação atual = 38.00 -> Valor atual = 200 * 38 = 7.600,00
         assertEquals(new BigDecimal("7600.00"), pos.getCurrentValue());
-        // Lucro = 7.600 - 7.500 = +100,00
         assertEquals(new BigDecimal("100.00"), pos.getProfitLoss());
-        // Rentabilidade = (100 / 7500) * 100 = 1.33%
         assertEquals(new BigDecimal("1.33"), pos.getProfitLossPercentage());
     }
 
     @Test
     @DisplayName("Venda parcial não altera o preço médio das cotas remanescentes")
     void testPartialSaleKeepsAveragePrice() {
-        // Compra 1: 100 cotas a R$ 30,00
+
         InvestmentTransaction buy = InvestmentTransaction.builder()
                 .id(UUID.randomUUID())
                 .user(mockUser)
@@ -135,7 +142,6 @@ class InvestmentServiceTest {
                 .transactionDate(LocalDate.now().minusDays(10))
                 .build();
 
-        // Venda: 40 cotas a R$ 36,00 (Sobram 60 cotas a PM R$ 30,00)
         InvestmentTransaction sell = InvestmentTransaction.builder()
                 .id(UUID.randomUUID())
                 .user(mockUser)
@@ -151,9 +157,11 @@ class InvestmentServiceTest {
         when(investmentRepository.findByUserOrderByTransactionDateAscCreatedAtAsc(mockUser))
                 .thenReturn(List.of(buy, sell));
 
-        List<InvestmentDTO.PositionResponse> positions = investmentService.getPortfolioPositions(mockUser);
+        List<InvestmentDTO.PositionResponse> positions =
+                investmentService.getPortfolioPositions(mockUser);
 
         assertEquals(1, positions.size());
+
         InvestmentDTO.PositionResponse pos = positions.get(0);
 
         assertEquals(new BigDecimal("60.0000"), pos.getQuantity());
@@ -164,6 +172,7 @@ class InvestmentServiceTest {
     @Test
     @DisplayName("Ao comprar ativo (BUY), debita o valor total do investimento da conta escolhida")
     void testRecordOrderBuyDebitsAccountBalance() {
+
         InvestmentDTO.OrderRequest request = new InvestmentDTO.OrderRequest(
                 "PETR4",
                 InvestmentTransactionType.BUY,
@@ -174,19 +183,25 @@ class InvestmentServiceTest {
                 mockAccount.getId()
         );
 
-        when(accountService.findEntityByIdAndUser(mockAccount.getId(), mockUser)).thenReturn(mockAccount);
-        when(marketDataService.getQuote("PETR4")).thenReturn(null);
-        when(assetRepository.findByTickerIgnoreCase("PETR4")).thenReturn(Optional.of(petr4));
-        when(investmentRepository.save(any(InvestmentTransaction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(accountService.findActiveEntityByIdAndUser(mockAccount.getId(), mockUser))
+                .thenReturn(mockAccount);
 
-        InvestmentDTO.OrderResponse response = investmentService.recordOrder(request, mockUser);
+        when(marketDataService.getQuote("PETR4")).thenReturn(null);
+
+        when(assetRepository.findByTickerIgnoreCase("PETR4"))
+                .thenReturn(Optional.of(petr4));
+
+        when(investmentRepository.save(any(InvestmentTransaction.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        InvestmentDTO.OrderResponse response =
+                investmentService.recordOrder(request, mockUser);
 
         assertNotNull(response);
-        // Saldo inicial era 5000.00. Custo total = (100 * 35.00) + 10.00 = 3510.00
-        // Saldo final esperado = 5000.00 - 3510.00 = 1490.00
         assertEquals(new BigDecimal("1490.00"), mockAccount.getBalance());
         assertEquals(new BigDecimal("3510.00"), response.getTotalAmount());
         assertEquals(mockAccount.getName(), response.getAccountName());
+
         verify(accountRepository).save(mockAccount);
         verify(investmentRepository).save(any(InvestmentTransaction.class));
     }
@@ -194,6 +209,7 @@ class InvestmentServiceTest {
     @Test
     @DisplayName("Ao vender/resgatar ativo (SELL), credita o valor líquido resgatado na conta escolhida")
     void testRecordOrderSellCreditsAccountBalance() {
+
         InvestmentDTO.OrderRequest request = new InvestmentDTO.OrderRequest(
                 "PETR4",
                 InvestmentTransactionType.SELL,
@@ -217,21 +233,28 @@ class InvestmentServiceTest {
                 .transactionDate(LocalDate.now().minusDays(5))
                 .build();
 
-        when(accountService.findEntityByIdAndUser(mockAccount.getId(), mockUser)).thenReturn(mockAccount);
+        when(accountService.findActiveEntityByIdAndUser(mockAccount.getId(), mockUser))
+                .thenReturn(mockAccount);
+
         when(marketDataService.getQuote("PETR4")).thenReturn(null);
-        when(assetRepository.findByTickerIgnoreCase("PETR4")).thenReturn(Optional.of(petr4));
+
+        when(assetRepository.findByTickerIgnoreCase("PETR4"))
+                .thenReturn(Optional.of(petr4));
+
         when(investmentRepository.findByUserAndAssetOrderByTransactionDateAscCreatedAtAsc(mockUser, petr4))
                 .thenReturn(List.of(previousBuy));
-        when(investmentRepository.save(any(InvestmentTransaction.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        InvestmentDTO.OrderResponse response = investmentService.recordOrder(request, mockUser);
+        when(investmentRepository.save(any(InvestmentTransaction.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        InvestmentDTO.OrderResponse response =
+                investmentService.recordOrder(request, mockUser);
 
         assertNotNull(response);
-        // Saldo inicial era 5000.00. Valor líquido da venda = (50 * 40.00) - 5.00 = 1995.00
-        // Saldo final esperado = 5000.00 + 1995.00 = 6995.00
         assertEquals(new BigDecimal("6995.00"), mockAccount.getBalance());
         assertEquals(new BigDecimal("1995.00"), response.getTotalAmount());
         assertEquals(mockAccount.getName(), response.getAccountName());
+
         verify(accountRepository).save(mockAccount);
         verify(investmentRepository).save(any(InvestmentTransaction.class));
     }
@@ -239,6 +262,7 @@ class InvestmentServiceTest {
     @Test
     @DisplayName("Ao tentar vender quantidade superior à custódia, deve lançar BusinessException")
     void testRecordOrderSellThrowsWhenCustodyInsufficient() {
+
         InvestmentDTO.OrderRequest request = new InvestmentDTO.OrderRequest(
                 "PETR4",
                 InvestmentTransactionType.SELL,
@@ -249,16 +273,158 @@ class InvestmentServiceTest {
                 mockAccount.getId()
         );
 
-        when(accountService.findEntityByIdAndUser(mockAccount.getId(), mockUser)).thenReturn(mockAccount);
         when(marketDataService.getQuote("PETR4")).thenReturn(null);
-        when(assetRepository.findByTickerIgnoreCase("PETR4")).thenReturn(Optional.of(petr4));
-        when(investmentRepository.findByUserAndAssetOrderByTransactionDateAscCreatedAtAsc(mockUser, petr4))
-                .thenReturn(List.of()); // Custódia zero
 
-        BusinessException ex = assertThrows(BusinessException.class, () ->
-                investmentService.recordOrder(request, mockUser)
+        when(assetRepository.findByTickerIgnoreCase("PETR4"))
+                .thenReturn(Optional.of(petr4));
+
+        when(investmentRepository.findByUserAndAssetOrderByTransactionDateAscCreatedAtAsc(mockUser, petr4))
+                .thenReturn(List.of());
+
+        BusinessException ex = assertThrows(
+                BusinessException.class,
+                () -> investmentService.recordOrder(request, mockUser)
         );
 
         assertTrue(ex.getMessage().contains("Quantidade insuficiente em custódia"));
     }
+
+    @Test
+    @DisplayName("Deve listar todas as operações do usuário")
+    void deveListarTodasAsOperacoesDoUsuario() {
+        InvestmentTransaction transaction = InvestmentTransaction.builder()
+                .id(UUID.randomUUID())
+                .user(mockUser)
+                .account(mockAccount)
+                .asset(petr4)
+                .type(InvestmentTransactionType.BUY)
+                .quantity(new BigDecimal("10"))
+                .unitPrice(new BigDecimal("35.00"))
+                .fees(BigDecimal.ZERO)
+                .totalAmount(new BigDecimal("350.00"))
+                .transactionDate(LocalDate.now())
+                .build();
+
+        when(investmentRepository.findByUserOrderByTransactionDateDescCreatedAtDesc(mockUser))
+                .thenReturn(List.of(transaction));
+
+        List<InvestmentDTO.OrderResponse> result = investmentService.listOrders(mockUser);
+
+        assertEquals(1, result.size());
+        assertEquals("PETR4", result.get(0).getTicker());
+        assertEquals("Nubank", result.get(0).getAccountName());
+    }
+
+    @Test
+    @DisplayName("Deve retornar lista vazia quando não houver operações")
+    void deveRetornarListaVaziaQuandoNaoHouverOperacoes() {
+        when(investmentRepository.findByUserOrderByTransactionDateDescCreatedAtDesc(mockUser))
+                .thenReturn(List.of());
+
+        List<InvestmentDTO.OrderResponse> result = investmentService.listOrders(mockUser);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Deve lançar exceção quando o ativo não existir")
+    void deveLancarExcecaoQuandoAtivoNaoExistir() {
+        InvestmentDTO.OrderRequest request = new InvestmentDTO.OrderRequest(
+                "PETR4",
+                InvestmentTransactionType.BUY,
+                new BigDecimal("10"),
+                new BigDecimal("35.00"),
+                BigDecimal.ZERO,
+                LocalDate.now(),
+                mockAccount.getId()
+        );
+
+        when(marketDataService.getQuote("PETR4")).thenReturn(null);
+        when(assetRepository.findByTickerIgnoreCase("PETR4"))
+                .thenReturn(Optional.empty());
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> investmentService.recordOrder(request, mockUser)
+        );
+
+        assertTrue(exception.getMessage().contains("Ativo não encontrado"));
+    }
+
+    @Test
+    @DisplayName("Deve utilizar taxas zero quando as taxas não forem informadas")
+    void deveUtilizarTaxasZeroQuandoNaoInformadas() {
+        InvestmentDTO.OrderRequest request = new InvestmentDTO.OrderRequest(
+                "PETR4",
+                InvestmentTransactionType.BUY,
+                new BigDecimal("10"),
+                new BigDecimal("35.00"),
+                null,
+                LocalDate.now(),
+                mockAccount.getId()
+        );
+
+        when(accountService.findActiveEntityByIdAndUser(mockAccount.getId(), mockUser))
+                .thenReturn(mockAccount);
+        when(marketDataService.getQuote("PETR4")).thenReturn(null);
+        when(assetRepository.findByTickerIgnoreCase("PETR4"))
+                .thenReturn(Optional.of(petr4));
+        when(investmentRepository.save(any(InvestmentTransaction.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        InvestmentDTO.OrderResponse response = investmentService.recordOrder(request, mockUser);
+
+        assertEquals(BigDecimal.ZERO, response.getFees());
+        assertEquals(new BigDecimal("350.00"), response.getTotalAmount());
+        assertEquals(new BigDecimal("4650.00"), mockAccount.getBalance());
+    }
+
+    @Test
+    @DisplayName("Deve retornar carteira vazia quando não houver operações")
+    void deveRetornarCarteiraVaziaQuandoNaoHouverOperacoes() {
+        when(investmentRepository.findByUserOrderByTransactionDateAscCreatedAtAsc(mockUser))
+                .thenReturn(List.of());
+
+        List<InvestmentDTO.PositionResponse> result =
+                investmentService.getPortfolioPositions(mockUser);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Deve ignorar ativo cuja posição foi totalmente vendida")
+    void deveIgnorarAtivoComPosicaoTotalmenteVendida() {
+        InvestmentTransaction buy = InvestmentTransaction.builder()
+                .id(UUID.randomUUID())
+                .user(mockUser)
+                .asset(petr4)
+                .type(InvestmentTransactionType.BUY)
+                .quantity(new BigDecimal("10"))
+                .unitPrice(new BigDecimal("35.00"))
+                .fees(BigDecimal.ZERO)
+                .totalAmount(new BigDecimal("350.00"))
+                .transactionDate(LocalDate.now().minusDays(5))
+                .build();
+
+        InvestmentTransaction sell = InvestmentTransaction.builder()
+                .id(UUID.randomUUID())
+                .user(mockUser)
+                .asset(petr4)
+                .type(InvestmentTransactionType.SELL)
+                .quantity(new BigDecimal("10"))
+                .unitPrice(new BigDecimal("40.00"))
+                .fees(BigDecimal.ZERO)
+                .totalAmount(new BigDecimal("400.00"))
+                .transactionDate(LocalDate.now())
+                .build();
+
+        when(investmentRepository.findByUserOrderByTransactionDateAscCreatedAtAsc(mockUser))
+                .thenReturn(List.of(buy, sell));
+
+        List<InvestmentDTO.PositionResponse> result =
+                investmentService.getPortfolioPositions(mockUser);
+
+        assertTrue(result.isEmpty());
+    }
+
 }

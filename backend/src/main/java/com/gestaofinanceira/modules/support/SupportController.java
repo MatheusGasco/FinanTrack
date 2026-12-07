@@ -1,7 +1,9 @@
+
 package com.gestaofinanceira.modules.support;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,10 +24,14 @@ public class SupportController {
             @Valid @RequestBody SupportRequest request,
             Authentication authentication
     ) {
-        supportService.sendSupport(
-                request,
-                authentication.getName()
-        );
+
+        String userEmail = authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken)
+                ? authentication.getName()
+                : null;
+
+        supportService.sendSupport(request, userEmail);
 
         return ResponseEntity.ok(Map.of(
                 "message",

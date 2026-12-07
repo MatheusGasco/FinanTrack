@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { investmentsApi, marketApi, accountsApi } from '../services/api';
 import type { InvestmentPosition, InvestmentOrder, InvestmentTransactionType, MarketQuote, Account } from '../types';
@@ -37,7 +38,6 @@ export const InvestmentsPage: React.FC = () => {
   const [orderAccountId, setOrderAccountId] = useState('');
   const [orderQuantity, setOrderQuantity] = useState('');
   const [orderPrice, setOrderPrice] = useState('');
-  const [orderFees, setOrderFees] = useState('0.00');
   const [orderDate, setOrderDate] = useState(new Date().toISOString().split('T')[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -108,7 +108,7 @@ export const InvestmentsPage: React.FC = () => {
         type: orderType,
         quantity: parseFloat(orderQuantity),
         unitPrice: parseFloat(orderPrice),
-        fees: parseFloat(orderFees) || 0,
+        fees: 0,
         transactionDate: orderDate,
         accountId: orderAccountId,
       });
@@ -116,7 +116,6 @@ export const InvestmentsPage: React.FC = () => {
       setIsModalOpen(false);
       setOrderQuantity('');
       setOrderPrice('');
-      setOrderFees('0.00');
       await loadData();
     } catch (err: any) {
       alert(err.response?.data?.message || 'Erro ao registrar ordem');
@@ -136,10 +135,7 @@ export const InvestmentsPage: React.FC = () => {
 
   const selectedAccount = accounts.find((a) => a.id === orderAccountId);
   const estimatedGross = (parseFloat(orderQuantity) || 0) * (parseFloat(orderPrice) || 0);
-  const estimatedFees = parseFloat(orderFees) || 0;
-  const estimatedTotal = orderType === 'BUY'
-    ? estimatedGross + estimatedFees
-    : Math.max(0, estimatedGross - estimatedFees);
+  const estimatedTotal = estimatedGross;
 
   // Alocação de ativos por classe
   const allocationByType = positions.reduce((acc: { [key: string]: number }, pos) => {
@@ -520,21 +516,21 @@ export const InvestmentsPage: React.FC = () => {
 
       {/* Modal Nova Ordem */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <h2 className="text-xl font-bold text-white mb-4">Registrar Operação na B3</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-2 sm:p-3">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-4 shadow-2xl">
+            <h2 className="text-lg font-bold text-white mb-2">Registrar Operação na B3</h2>
 
-            <form onSubmit={handleCreateOrder} className="space-y-4">
+            <form onSubmit={handleCreateOrder} className="space-y-2.5">
               {/* Tipo COMPRA / VENDA */}
               <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase mb-2">
+                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
                   Tipo de Ordem
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setOrderType('BUY')}
-                    className={`py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                    className={`py-1.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                       orderType === 'BUY'
                         ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
                         : 'bg-slate-800 text-slate-400 border-slate-700'
@@ -545,7 +541,7 @@ export const InvestmentsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setOrderType('SELL')}
-                    className={`py-2 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
+                    className={`py-1.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
                       orderType === 'SELL'
                         ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
                         : 'bg-slate-800 text-slate-400 border-slate-700'
@@ -562,7 +558,7 @@ export const InvestmentsPage: React.FC = () => {
                   {orderType === 'BUY' ? 'Conta de Débito (Origem)' : 'Conta de Crédito (Destino)'}
                 </label>
                 {accounts.length === 0 ? (
-                  <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-xs text-rose-300">
+                  <div className="p-2 bg-rose-500/10 border border-rose-500/20 rounded-lg text-xs text-rose-300">
                     Você ainda não possui conta bancária cadastrada. Crie uma conta antes de operar.
                   </div>
                 ) : (
@@ -570,7 +566,7 @@ export const InvestmentsPage: React.FC = () => {
                     required
                     value={orderAccountId}
                     onChange={(e) => setOrderAccountId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500 cursor-pointer"
+                    className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500 cursor-pointer"
                   >
                     <option value="" disabled>Selecione uma conta bancária</option>
                     {accounts.map((acc) => (
@@ -580,7 +576,7 @@ export const InvestmentsPage: React.FC = () => {
                     ))}
                   </select>
                 )}
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-[10px] text-slate-400">
                   {orderType === 'BUY'
                     ? 'O valor total investido será debitado desta conta.'
                     : 'O valor líquido da venda será creditado no saldo desta conta.'}
@@ -598,7 +594,7 @@ export const InvestmentsPage: React.FC = () => {
                   placeholder="Ex: PETR4, VALE3, MXRF11"
                   value={orderTicker}
                   onChange={(e) => setOrderTicker(e.target.value.toUpperCase())}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white uppercase font-bold tracking-wider focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white uppercase font-bold tracking-wider focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
 
@@ -614,7 +610,7 @@ export const InvestmentsPage: React.FC = () => {
                   placeholder="Ex: 100"
                   value={orderQuantity}
                   onChange={(e) => setOrderQuantity(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
 
@@ -630,21 +626,7 @@ export const InvestmentsPage: React.FC = () => {
                   placeholder="Ex: 35.00"
                   value={orderPrice}
                   onChange={(e) => setOrderPrice(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
-                />
-              </div>
-
-              {/* Taxas */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">
-                  Taxas / Corretagem / B3 (R$)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={orderFees}
-                  onChange={(e) => setOrderFees(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
 
@@ -658,13 +640,13 @@ export const InvestmentsPage: React.FC = () => {
                   required
                   value={orderDate}
                   onChange={(e) => setOrderDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
 
               {/* Prévia do Total e Impacto no Saldo */}
               {orderQuantity && orderPrice && (
-                <div className="p-3 rounded-lg bg-slate-850 border border-slate-800 text-xs text-slate-300 space-y-2">
+                <div className="p-2 rounded-lg bg-slate-850 border border-slate-800 text-xs text-slate-300 space-y-1">
                   <div className="flex justify-between items-center">
                     <span>Total Estimado da Operação:</span>
                     <span className="font-bold text-white text-sm">
@@ -672,7 +654,7 @@ export const InvestmentsPage: React.FC = () => {
                     </span>
                   </div>
                   {selectedAccount && (
-                    <div className="pt-2 border-t border-slate-800/80 flex justify-between items-center text-[11px]">
+                    <div className="pt-1 border-t border-slate-800/80 flex justify-between items-center text-[11px]">
                       <span className="text-slate-400">
                         {orderType === 'BUY' ? 'Saldo após débito:' : 'Saldo após crédito:'}
                       </span>
@@ -700,18 +682,18 @@ export const InvestmentsPage: React.FC = () => {
               )}
 
               {/* Botões */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  className="px-3 py-1.5 text-sm text-slate-400 hover:text-white transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || accounts.length === 0}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg shadow-md transition-all cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-lg shadow-md transition-all cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? 'Salvando...' : 'Confirmar Ordem'}
                 </button>

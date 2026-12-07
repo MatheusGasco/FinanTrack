@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { authApi } from '../services/api';
+import { SupportModal } from '../components/layout/SupportModal';
 import {
   TrendingUp,
   Lock,
@@ -9,7 +10,8 @@ import {
   ArrowRight,
   AlertCircle,
   Eye,
-  EyeOff
+  EyeOff,
+  Headphones
 } from 'lucide-react';
 
 interface LoginPageProps {
@@ -58,6 +60,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const googleButtonRef = useRef<HTMLDivElement>(null);
 
@@ -148,145 +151,177 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   }, [googleClientId, handleGoogleCredential]);
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-blue-600 flex items-center justify-center shadow-xl shadow-emerald-500/20">
-            <TrendingUp className="w-8 h-8 text-white" />
+    <>
+      <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-4 px-4 sm:px-6 lg:px-8">
+
+        {/* Cabeçalho compacto */}
+        <div className="sm:mx-auto sm:w-full sm:max-w-md">
+          <div className="flex justify-center">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-emerald-500 to-blue-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+              <TrendingUp className="w-6 h-6 text-white" />
+            </div>
           </div>
+
+          <h2 className="mt-3 text-center text-2xl font-extrabold text-white">
+            Acesse sua Carteira
+          </h2>
+
+          <p className="mt-1 text-center text-xs text-slate-400">
+            Gestão de finanças pessoais e investimentos da B3
+          </p>
         </div>
 
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
-          Acesse sua Carteira
-        </h2>
+        {/* Cartão de login compacto */}
+        <div className="mt-5 sm:mx-auto sm:w-full sm:max-w-md">
+          <div className="bg-slate-900 py-5 px-5 shadow-2xl border border-slate-800 rounded-2xl sm:px-8">
 
-        <p className="mt-2 text-center text-sm text-slate-400">
-          Gestão de finanças pessoais e investimentos da B3
-        </p>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-slate-900 py-8 px-4 shadow-2xl border border-slate-800 sm:rounded-2xl sm:px-10">
-
-          {error && (
-            <div className="mb-4 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 flex items-center gap-3 text-rose-400 text-sm">
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label className="block text-sm font-medium text-slate-300">
-                E-mail
-              </label>
-
-              <div className="mt-1 relative rounded-md shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-slate-500" />
-                </div>
-
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  className="block w-full pl-10 pr-3 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                />
+            {error && (
+              <div className="mb-3 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5 flex items-center gap-2 text-rose-400 text-xs">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{error}</span>
               </div>
-            </div>
+            )}
 
-            <div>
-              <label className="block text-sm font-medium text-slate-300">
-                Senha
-              </label>
+            <form className="space-y-3.5" onSubmit={handleSubmit}>
 
-              <div className="mt-1 relative rounded-md shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-slate-500" />
+              {/* E-mail */}
+              <div>
+                <label className="block text-xs font-medium text-slate-300">
+                  E-mail
+                </label>
+
+                <div className="mt-1 relative rounded-md shadow-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Mail className="h-4 w-4 text-slate-500" />
+                  </div>
+
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="block w-full pl-9 pr-3 py-2 bg-slate-800/80 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  />
                 </div>
+              </div>
 
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="block w-full pl-10 pr-10 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                />
+              {/* Senha */}
+              <div>
+                <label className="block text-xs font-medium text-slate-300">
+                  Senha
+                </label>
 
+                <div className="mt-1 relative rounded-md shadow-sm">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Lock className="h-4 w-4 text-slate-500" />
+                  </div>
+
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="block w-full pl-9 pr-9 py-2 bg-slate-800/80 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white cursor-pointer"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {showPassword
+                      ? <EyeOff className="h-4 w-4" />
+                      : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Recuperação de senha */}
+              <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white cursor-pointer"
-                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  onClick={onForgotPassword}
+                  className="text-xs font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
                 >
-                  {showPassword
-                    ? <EyeOff className="h-5 w-5" />
-                    : <Eye className="h-5 w-5" />}
+                  Esqueci minha senha
                 </button>
+              </div>
+
+              {/* Entrar */}
+              <div>
+                <button
+                  type="submit"
+                  disabled={isLoading || isGoogleLoading}
+                  className="w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent rounded-lg shadow-lg shadow-blue-500/20 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {isLoading ? 'Entrando...' : 'Entrar na Plataforma'}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
+
+            {/* Divisor */}
+            <div className="relative my-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-700" />
+              </div>
+
+              <div className="relative flex justify-center text-xs">
+                <span className="px-3 bg-slate-900 text-slate-500">
+                  ou continue com
+                </span>
               </div>
             </div>
 
-            <div className="flex justify-end -mt-3">
+            {/* Login Google */}
+            <div className="flex justify-center">
+              <div
+                ref={googleButtonRef}
+                className={isGoogleLoading ? 'pointer-events-none opacity-50' : ''}
+              />
+            </div>
+
+            {isGoogleLoading && (
+              <p className="mt-2 text-center text-xs text-slate-400">
+                Entrando com Google...
+              </p>
+            )}
+
+            {/* Cadastro */}
+            <div className="mt-4 text-center">
               <button
                 type="button"
-                onClick={onForgotPassword}
-                className="text-sm font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
+                onClick={onSwitchToRegister}
+                className="text-xs font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
               >
-                Esqueci minha senha
+                Não tem uma conta? Crie gratuitamente
               </button>
             </div>
 
-            <div>
+            {/* Suporte */}
+            <div className="mt-4 pt-3 border-t border-slate-800 text-center">
               <button
-                type="submit"
-                disabled={isLoading || isGoogleLoading}
-                className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-lg shadow-blue-500/20 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-500 hover:to-emerald-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 transition-all cursor-pointer"
+                type="button"
+                onClick={() => setSupportOpen(true)}
+                className="inline-flex items-center justify-center gap-2 text-xs font-medium text-slate-400 hover:text-emerald-400 transition-colors"
               >
-                {isLoading ? 'Entrando...' : 'Entrar na Plataforma'}
-                <ArrowRight className="w-4 h-4" />
+                <Headphones className="w-4 h-4" />
+                Precisa de ajuda? Fale com o suporte
               </button>
             </div>
-          </form>
 
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-700" />
-            </div>
-
-            <div className="relative flex justify-center text-sm">
-              <span className="px-3 bg-slate-900 text-slate-500">
-                ou continue com
-              </span>
-            </div>
-          </div>
-
-          <div className="flex justify-center">
-            <div
-              ref={googleButtonRef}
-              className={isGoogleLoading ? 'pointer-events-none opacity-50' : ''}
-            />
-          </div>
-
-          {isGoogleLoading && (
-            <p className="mt-3 text-center text-sm text-slate-400">
-              Entrando com Google...
-            </p>
-          )}
-
-          <div className="mt-6 text-center">
-            <button
-              type="button"
-              onClick={onSwitchToRegister}
-              className="text-sm font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
-            >
-              Não tem uma conta? Crie gratuitamente
-            </button>
           </div>
         </div>
       </div>
-    </div>
+
+      <SupportModal
+        isOpen={supportOpen}
+        onClose={() => setSupportOpen(false)}
+        isVisitor
+      />
+    </>
   );
 };
