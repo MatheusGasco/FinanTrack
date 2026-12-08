@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { SupportModal } from './SupportModal';
 import {
@@ -31,6 +31,7 @@ interface NavbarProps {
   onTabChange: (tab: string) => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
+  installPrompt: BeforeInstallPromptEvent | null;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -38,42 +39,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   onTabChange,
   theme,
   onToggleTheme,
+  installPrompt,
 }) => {
   const { user, logout } = useAuth();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
-  const [installPrompt, setInstallPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [appInstalled, setAppInstalled] = useState(false);
-
-  useEffect(() => {
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
-
-    const handleAppInstalled = () => {
-      setAppInstalled(true);
-      setInstallPrompt(null);
-    };
-
-    window.addEventListener(
-      'beforeinstallprompt',
-      handleBeforeInstallPrompt,
-    );
-
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    return () => {
-      window.removeEventListener(
-        'beforeinstallprompt',
-        handleBeforeInstallPrompt,
-      );
-
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
-  }, []);
+  const [appInstalled] = useState(false);
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -97,24 +69,17 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
 
     if (installPrompt) {
-      try {
-        await installPrompt.prompt();
+  try {
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+  } catch {
+    window.alert(
+      'Não foi possível iniciar a instalação. Tente pelo menu do navegador.',
+    );
+  }
 
-        const choice = await installPrompt.userChoice;
-
-        if (choice.outcome === 'accepted') {
-          setInstallPrompt(null);
-        } else {
-          setInstallPrompt(null);
-        }
-      } catch {
-        window.alert(
-          'Não foi possível iniciar a instalação. Tente pelo menu do navegador.',
-        );
-      }
-
-      return;
-    }
+  return;
+}
 
     const isIOS =
       /iphone|ipad|ipod/i.test(navigator.userAgent) ||

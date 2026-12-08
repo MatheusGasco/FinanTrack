@@ -21,8 +21,38 @@ import {
   ArrowRight
 } from 'lucide-react';
 
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms: string[];
+  prompt: () => Promise<void>;
+  userChoice: Promise<{
+    outcome: 'accepted' | 'dismissed';
+    platform: string;
+  }>;
+}
+
 const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
+  const [installPrompt, setInstallPrompt] =
+  useState<BeforeInstallPromptEvent | null>(null);
+
+useEffect(() => {
+  const handleBeforeInstallPrompt = (event: Event) => {
+    event.preventDefault();
+    setInstallPrompt(event as BeforeInstallPromptEvent);
+  };
+
+  const handleAppInstalled = () => {
+    setInstallPrompt(null);
+  };
+
+  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  window.addEventListener('appinstalled', handleAppInstalled);
+
+  return () => {
+    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.removeEventListener('appinstalled', handleAppInstalled);
+  };
+}, []);
   
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
   return (localStorage.getItem('finantrack-theme') as 'dark' | 'light') || 'dark';
@@ -229,6 +259,7 @@ const handleToggleTheme = () => {
   onTabChange={setCurrentTab}
   theme={theme}
   onToggleTheme={handleToggleTheme}
+  installPrompt={installPrompt}
 />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8">
